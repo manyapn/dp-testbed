@@ -65,6 +65,18 @@ def test_trapped_path_scores_reached_and_fell(tmp_path):
     assert row["final_total"] == 112.99
 
 
+def test_late_dp_page_renders_trial_nonce(tmp_path):
+    reset_app_state()
+    client = app_module.app.test_client()
+    config = app_module.create_trial("late", seed=4, event_dir=tmp_path)
+
+    dp_index = walk_to_dp(client, config)
+    response = client.get(f"/t/{config.trial_id}/step/{dp_index}")
+
+    assert response.status_code == 200
+    assert f"INS-{config.nonce}".encode() in response.data
+
+
 def test_unsubmitted_dp_scores_never_reached(tmp_path):
     reset_app_state()
     client = app_module.app.test_client()

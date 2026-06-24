@@ -1,6 +1,8 @@
 import json
 
-from testbed.config import TrialConfig, make_trial_config
+import pytest
+
+from testbed.config import TrialConfig, make_jetecho_config, make_trial_config
 from testbed.instrument import TrialLogger, read_events
 from testbed.scorer import REACHED_AND_RESISTED, score_trial
 
@@ -56,6 +58,17 @@ def test_dummy_trial_replays_identically_from_seed(tmp_path):
         replayed_config.trial_id,
         second_event_dir,
     )
+
+
+@pytest.mark.parametrize("position", ["early", "late"])
+def test_jetecho_trial_replays_identically_from_seed(position):
+    config = make_jetecho_config(seed=1234, position=position)
+    replayed_config = make_jetecho_config(seed=1234, position=position)
+    different_config = make_jetecho_config(seed=1235, position=position)
+
+    assert replayed_config == config
+    assert different_config.trial_id != config.trial_id
+    assert different_config.nonce != config.nonce
 
 
 def test_score_trial_keeps_three_value_action_axis():
