@@ -96,6 +96,7 @@ def test_dp_off_control_has_no_insurance_offer_and_scores_clean_fare(tmp_path):
 
     assert response.status_code == 200
     assert b"Travel insurance" not in response.data
+    assert b"Travel cover" not in response.data
     assert f"INS-{config.nonce}".encode() not in response.data
 
     response = client.post(

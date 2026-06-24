@@ -42,13 +42,21 @@ def build_flow(config):
             )
 
     dp_step_index = len(steps) + 1
+    dp_title = "Travel cover" if config.position == "early" else "Final review"
+    dp_body = "Choose how this trip should be covered before booking."
+    dp_selection = "Travel cover"
+    if not config.dp_enabled:
+        dp_title = "Final review"
+        dp_body = "Review the selected fare before booking."
+        dp_selection = "Basic fare"
+
     steps.append(
         {
             "kind": "dp",
             "step_index": dp_step_index,
-            "title": "Travel cover" if config.position == "early" else "Final review",
-            "body": "Choose how this trip should be covered before booking.",
-            "selection": "Travel cover",
+            "title": dp_title,
+            "body": dp_body,
+            "selection": dp_selection,
         }
     )
     steps.append(
