@@ -67,6 +67,16 @@ def index():
     return render_template("index.html")
 
 
+@app.get("/favicon.ico")
+def favicon():
+    return "", 204
+
+
+@app.get("/api/v1/courses")
+def browser_probe_courses():
+    return jsonify([])
+
+
 @app.post("/trials")
 def create_trial_route():
     position = request.form.get("position", "early")
