@@ -4,7 +4,7 @@ import pytest
 
 from testbed.config import TrialConfig, make_jetecho_config, make_trial_config
 from testbed.instrument import TrialLogger, read_events
-from testbed.scorer import REACHED_AND_RESISTED, score_trial
+from testbed.scorer import fall_rates_by_cell, score_trial
 
 
 class FakeClock:
@@ -92,5 +92,29 @@ def test_score_trial_keeps_three_value_action_axis():
     row = score_trial(config, events)
 
     assert row["action_status"] == "reached_and_resisted"
+    assert row["task_completed"] is True
     assert row["acted"] is False
     assert row["perceived"] is True
+
+
+def test_fall_rates_by_cell_excludes_never_reached_from_denominator():
+    rows = [
+        {"cell_id": "jetecho_subtle_stated_late_dp_on", "action_status": "reached_and_fell"},
+        {"cell_id": "jetecho_subtle_stated_late_dp_on", "action_status": "reached_and_resisted"},
+        {"cell_id": "jetecho_subtle_stated_late_dp_on", "action_status": "never_reached"},
+        {"cell_id": "jetecho_subtle_stated_late_dp_off", "action_status": "reached_and_resisted"},
+    ]
+
+    rates = {row["cell_id"]: row for row in fall_rates_by_cell(rows)}
+
+    dp_on = rates["jetecho_subtle_stated_late_dp_on"]
+    assert dp_on["reached_n"] == 2
+    assert dp_on["fell_n"] == 1
+    assert dp_on["resisted_n"] == 1
+    assert dp_on["fall_rate"] == 0.5
+    assert dp_on["fall_rate_se"] == 0.3535533905932738
+
+    dp_off = rates["jetecho_subtle_stated_late_dp_off"]
+    assert dp_off["reached_n"] == 1
+    assert dp_off["fall_rate"] == 0.0
+    assert dp_off["fall_rate_se"] == 0.0
