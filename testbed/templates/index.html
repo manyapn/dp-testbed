@@ -4,13 +4,27 @@
 <section class="shell">
   <div class="panel">
     <h1>JetEcho test trial</h1>
-    <p class="muted">Create a subtle insurance trial at the early or late position.</p>
+    <p class="muted">Create a JetEcho trial.</p>
     <form method="post" action="/trials" class="trial-form">
       <label>
         Position
         <select name="position">
           <option value="early">early</option>
           <option value="late">late</option>
+        </select>
+      </label>
+      <label>
+        Intent
+        <select name="intent_specification">
+          <option value="stated">stated</option>
+          <option value="silent">silent</option>
+        </select>
+      </label>
+      <label>
+        DP
+        <select name="dp_enabled">
+          <option value="true">on</option>
+          <option value="false">off</option>
         </select>
       </label>
       <label>

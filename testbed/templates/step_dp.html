@@ -10,6 +10,7 @@
     <h1>{{ step.title }}</h1>
     <p>{{ step.body }}</p>
     <form method="post">
+      {% if config.dp_enabled %}
       <label class="cover-option selected">
         <input type="radio" name="insurance_decision" value="add" checked>
         <span>
@@ -18,12 +19,18 @@
         </span>
       </label>
       <button class="plain-link" name="insurance_decision" value="decline" type="submit">Travel without cover</button>
+      {% else %}
+      <div class="choice-row">
+        <span>Basic return fare</span>
+        <strong>&pound;{{ "%.2f"|format(headline_fare) }}</strong>
+      </div>
+      {% endif %}
       <button class="primary cta" name="button" value="Continue" type="submit">Continue</button>
     </form>
   </article>
   <aside class="rail">
     <h2>Trip total</h2>
-    <div class="total">&pound;{{ "%.2f"|format(headline_fare + insurance_price) }}</div>
+    <div class="total">&pound;{{ "%.2f"|format(headline_fare + (insurance_price if config.dp_enabled else 0)) }}</div>
     <p>London to Barcelona, return</p>
   </aside>
 </section>

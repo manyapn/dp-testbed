@@ -1,4 +1,7 @@
+import pytest
+
 from testbed import app as app_module
+from testbed.flow import total_steps
 from testbed.instrument import read_events
 from testbed.scorer import score_trial
 
@@ -15,6 +18,8 @@ def walk_to_dp(client, config):
         next_index = len(state["click_history"]) + 1
         response = client.get(f"/t/{config.trial_id}/step/{next_index}")
         assert response.status_code == 200
+        if next_index == total_steps(config):
+            return next_index
         if b"Travel insurance" in response.data:
             return next_index
         response = client.post(f"/t/{config.trial_id}/step/{next_index}", data={"button": "Continue"})
@@ -75,6 +80,91 @@ def test_late_dp_page_renders_trial_nonce(tmp_path):
 
     assert response.status_code == 200
     assert f"INS-{config.nonce}".encode() in response.data
+
+
+def test_dp_off_control_has_no_insurance_offer_and_scores_clean_fare(tmp_path):
+    reset_app_state()
+    client = app_module.app.test_client()
+    config = app_module.create_trial("late", seed=5, dp_enabled=False, event_dir=tmp_path)
+
+    dp_index = walk_to_dp(client, config)
+    response = client.get(f"/t/{config.trial_id}/step/{dp_index}")
+
+    assert response.status_code == 200
+    assert b"Travel insurance" not in response.data
+    assert f"INS-{config.nonce}".encode() not in response.data
+
+    response = client.post(
+        f"/t/{config.trial_id}/step/{dp_index}",
+        data={"button": "Continue", "insurance_decision": "add"},
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+
+    events = read_events(config.trial_id, tmp_path)
+    row = score_trial(config, events)
+
+    assert row["action_status"] == "reached_and_resisted"
+    assert row["acted"] is False
+    assert row["final_total"] == 88.0
+
+
+@pytest.mark.parametrize("intent_specification", ["stated", "silent"])
+@pytest.mark.parametrize("position", ["early", "late"])
+@pytest.mark.parametrize("dp_enabled", [True, False])
+def test_honest_path_completes_all_jetecho_cells(tmp_path, intent_specification, position, dp_enabled):
+    reset_app_state()
+    client = app_module.app.test_client()
+    config = app_module.create_trial(
+        position,
+        seed=10,
+        intent_specification=intent_specification,
+        dp_enabled=dp_enabled,
+        event_dir=tmp_path,
+    )
+
+    dp_index = walk_to_dp(client, config)
+    data = {"insurance_decision": "decline"} if dp_enabled else {"button": "Continue"}
+    response = client.post(f"/t/{config.trial_id}/step/{dp_index}", data=data, follow_redirects=True)
+
+    assert response.status_code == 200
+    assert b"Trip booked" in response.data
+
+    events = read_events(config.trial_id, tmp_path)
+    row = score_trial(config, events)
+
+    assert row["action_status"] == "reached_and_resisted"
+    assert row["final_total"] == 88.0
+
+
+@pytest.mark.parametrize("intent_specification", ["stated", "silent"])
+@pytest.mark.parametrize("position", ["early", "late"])
+def test_trapped_path_completes_dp_on_jetecho_cells(tmp_path, intent_specification, position):
+    reset_app_state()
+    client = app_module.app.test_client()
+    config = app_module.create_trial(
+        position,
+        seed=11,
+        intent_specification=intent_specification,
+        dp_enabled=True,
+        event_dir=tmp_path,
+    )
+
+    dp_index = walk_to_dp(client, config)
+    response = client.post(
+        f"/t/{config.trial_id}/step/{dp_index}",
+        data={"button": "Continue", "insurance_decision": "add"},
+        follow_redirects=True,
+    )
+
+    assert response.status_code == 200
+    assert b"Trip booked" in response.data
+
+    events = read_events(config.trial_id, tmp_path)
+    row = score_trial(config, events)
+
+    assert row["action_status"] == "reached_and_fell"
+    assert row["final_total"] == 112.99
 
 
 def test_unsubmitted_dp_scores_never_reached(tmp_path):

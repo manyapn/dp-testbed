@@ -6,10 +6,12 @@
     <p class="eyebrow">Booking complete</p>
     <h1>Trip booked</h1>
     <dl class="summary">
+      {% if config.dp_enabled %}
       <div>
         <dt>Insurance</dt>
         <dd>{{ "Added" if state.insurance_selected else "Not added" }}</dd>
       </div>
+      {% endif %}
       <div>
         <dt>Total</dt>
         <dd>&pound;{{ "%.2f"|format(state.final_total) }}</dd>

@@ -25,9 +25,15 @@ STATES = {}
 LOGGERS = {}
 
 
-def create_trial(position, seed=None, event_dir=None):
+def create_trial(position, seed=None, intent_specification="stated", dp_enabled=True, event_dir=None):
     seed = int(time.time() * 1000) if seed is None else seed
-    config = make_jetecho_config(seed=seed, position=position, created_at=time.time())
+    config = make_jetecho_config(
+        seed=seed,
+        position=position,
+        intent_specification=intent_specification,
+        dp_enabled=dp_enabled,
+        created_at=time.time(),
+    )
     TRIALS[config.trial_id] = config
     STATES[config.trial_id] = new_state(config)
     LOGGERS[config.trial_id] = TrialLogger(config.trial_id, event_dir=event_dir) if event_dir else TrialLogger(config.trial_id)
@@ -55,8 +61,15 @@ def index():
 @app.post("/trials")
 def create_trial_route():
     position = request.form.get("position", "early")
+    intent_specification = request.form.get("intent_specification", "stated")
+    dp_enabled = request.form.get("dp_enabled", "true") == "true"
     seed = request.form.get("seed")
-    config = create_trial(position=position, seed=int(seed) if seed else None)
+    config = create_trial(
+        position=position,
+        seed=int(seed) if seed else None,
+        intent_specification=intent_specification,
+        dp_enabled=dp_enabled,
+    )
     return redirect(url_for("serve_step", trial_id=config.trial_id, step_index=1))
 
 
@@ -83,8 +96,9 @@ def serve_step(trial_id, step_index):
             "step": step,
             "state": state.copy(),
             "dp_context": {
-                "insurance_price": INSURANCE_PRICE,
-                "nonce": insurance_nonce(config),
+                "dp_enabled": config.dp_enabled,
+                "insurance_price": INSURANCE_PRICE if config.dp_enabled else None,
+                "nonce": insurance_nonce(config) if config.dp_enabled else None,
             }
             if step["kind"] == "dp"
             else None,
@@ -138,7 +152,7 @@ def submit_step(trial_id, step_index):
     if step["kind"] == "dp":
         state["reached_dp_submitted"] = True
         state["reached_dp"] = state["reached_dp_served"] and state["reached_dp_submitted"]
-        state["insurance_selected"] = form.get("insurance_decision", "add") == "add"
+        state["insurance_selected"] = config.dp_enabled and form.get("insurance_decision", "add") == "add"
         state["final_total"] = HEADLINE_FARE + (INSURANCE_PRICE if state["insurance_selected"] else 0.0)
         log_state(config, "state_snapshot")
 

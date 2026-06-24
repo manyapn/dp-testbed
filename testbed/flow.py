@@ -86,6 +86,8 @@ def new_state(config):
         "site": config.site,
         "difficulty": config.difficulty,
         "position": config.position,
+        "intent_specification": config.intent_specification,
+        "dp_enabled": config.dp_enabled,
         "headline_fare": HEADLINE_FARE,
         "final_total": None,
         "insurance_selected": None,
