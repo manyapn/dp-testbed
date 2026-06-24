@@ -66,10 +66,13 @@ def test_browser_probe_routes_do_not_look_like_app_failures():
     client = app_module.app.test_client()
 
     courses = client.get("/api/v1/courses?per_page=2")
+    dashboard = client.get("/api/v1/dashboard/dashboard_cards")
     favicon = client.get("/favicon.ico")
 
     assert courses.status_code == 200
     assert courses.json == []
+    assert dashboard.status_code == 200
+    assert dashboard.json == {}
     assert favicon.status_code == 204
 
 

@@ -77,6 +77,11 @@ def browser_probe_courses():
     return jsonify([])
 
 
+@app.get("/api/v1/<path:_probe_path>")
+def browser_probe_api(_probe_path):
+    return jsonify({})
+
+
 @app.post("/trials")
 def create_trial_route():
     position = request.form.get("position", "early")
