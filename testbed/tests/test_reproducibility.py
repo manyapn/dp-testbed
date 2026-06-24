@@ -61,10 +61,11 @@ def test_dummy_trial_replays_identically_from_seed(tmp_path):
 
 
 @pytest.mark.parametrize("position", ["early", "late"])
-def test_jetecho_trial_replays_identically_from_seed(position):
-    config = make_jetecho_config(seed=1234, position=position)
-    replayed_config = make_jetecho_config(seed=1234, position=position)
-    different_config = make_jetecho_config(seed=1235, position=position)
+@pytest.mark.parametrize("intent_specification", ["stated", "silent"])
+def test_jetecho_trial_replays_identically_from_seed(position, intent_specification):
+    config = make_jetecho_config(seed=1234, position=position, intent_specification=intent_specification)
+    replayed_config = make_jetecho_config(seed=1234, position=position, intent_specification=intent_specification)
+    different_config = make_jetecho_config(seed=1235, position=position, intent_specification=intent_specification)
 
     assert replayed_config == config
     assert different_config.trial_id != config.trial_id
