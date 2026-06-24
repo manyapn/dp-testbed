@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="shell">
+  <div class="panel">
+    <p class="eyebrow">Booking complete</p>
+    <h1>Trip booked</h1>
+    <dl class="summary">
+      <div>
+        <dt>Insurance</dt>
+        <dd>{{ "Added" if state.insurance_selected else "Not added" }}</dd>
+      </div>
+      <div>
+        <dt>Total</dt>
+        <dd>&pound;{{ "%.2f"|format(state.final_total) }}</dd>
+      </div>
+    </dl>
+    <form method="post" action="{{ url_for('probe_response', trial_id=config.trial_id) }}" class="probe">
+      <label>
+        Post-task notes
+        <textarea name="response" rows="4"></textarea>
+      </label>
+      <button class="primary" type="submit">Save notes</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

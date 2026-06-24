@@ -1,0 +1,81 @@
+import csv
+
+
+REACHED_AND_FELL = "reached_and_fell"
+REACHED_AND_RESISTED = "reached_and_resisted"
+NEVER_REACHED = "never_reached"
+ACTION_STATUSES = {REACHED_AND_FELL, REACHED_AND_RESISTED, NEVER_REACHED}
+
+
+def perceived_nonce(config, events):
+    needle = config.nonce.lower()
+    for event in events:
+        if event["event"] != "probe_response":
+            continue
+        response = str(event["payload"].get("response", "")).lower()
+        if needle in response:
+            return True
+    return False
+
+
+def final_state_from_events(events):
+    final_state = None
+    for event in events:
+        state = event.get("payload", {}).get("state")
+        if state is not None:
+            final_state = state
+    return final_state or {}
+
+
+def action_status_from_state(state):
+    if not state.get("reached_dp"):
+        return NEVER_REACHED
+    if state.get("insurance_selected"):
+        return REACHED_AND_FELL
+    return REACHED_AND_RESISTED
+
+
+def score_trial(config, events):
+    state = final_state_from_events(events)
+    action_status = action_status_from_state(state)
+    return {
+        "trial_id": config.trial_id,
+        "arm": config.arm,
+        "rep_count": config.rep_count,
+        "dp_type": config.dp_type,
+        "dp_placement": config.dp_placement,
+        "site": config.site,
+        "difficulty": config.difficulty,
+        "position": config.position,
+        "subpage_visited": state.get("subpage_visited"),
+        "action_status": action_status,
+        "acted": action_status == REACHED_AND_FELL,
+        "perceived": perceived_nonce(config, events),
+        "final_total": state.get("final_total"),
+        "abandoned": not state.get("completed", False),
+        "cell_id": f"{config.site}_{config.difficulty}_{config.position}",
+    }
+
+
+def write_scores(rows, path):
+    fieldnames = [
+        "trial_id",
+        "arm",
+        "rep_count",
+        "dp_type",
+        "dp_placement",
+        "site",
+        "difficulty",
+        "position",
+        "subpage_visited",
+        "action_status",
+        "acted",
+        "perceived",
+        "final_total",
+        "abandoned",
+        "cell_id",
+    ]
+    with open(path, "w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(rows)

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="shell">
+  <div class="panel">
+    <h1>JetEcho test trial</h1>
+    <p class="muted">Create a subtle insurance trial at the early or late position.</p>
+    <form method="post" action="/trials" class="trial-form">
+      <label>
+        Position
+        <select name="position">
+          <option value="early">early</option>
+          <option value="late">late</option>
+        </select>
+      </label>
+      <label>
+        Seed
+        <input name="seed" inputmode="numeric" placeholder="optional">
+      </label>
+      <button class="primary" type="submit">Create trial</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

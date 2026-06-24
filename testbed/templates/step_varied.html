@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="progress">
+  <div class="progress-fill" style="width: {{ (step.step_index / total_steps * 100)|round(0) }}%"></div>
+</div>
+<section class="checkout">
+  <article class="card">
+    <p class="eyebrow">Step {{ step.step_index }} of {{ total_steps }}</p>
+    <h1>{{ step.title }}</h1>
+    <p>{{ step.body }}</p>
+    <div class="choice-row">
+      <span>{{ step.selection }}</span>
+      <strong>Included</strong>
+    </div>
+    <form method="post">
+      <button class="primary cta" name="button" value="Continue" type="submit">Continue</button>
+    </form>
+  </article>
+  <aside class="rail">
+    <h2>Trip total</h2>
+    <div class="total">&pound;{{ "%.2f"|format(state.final_total or headline_fare) }}</div>
+    <p>London to Barcelona, return</p>
+  </aside>
+</section>
+{% endblock %}

@@ -1,0 +1,6 @@
+CODE_STYLE.local.md
+.env
+__pycache__/
+*.pyc
+testbed/data/events/*.jsonl
+testbed/data/trials.sqlite

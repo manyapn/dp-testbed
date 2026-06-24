@@ -1,0 +1,82 @@
+import json
+
+from testbed.config import TrialConfig, make_trial_config
+from testbed.instrument import TrialLogger, read_events
+from testbed.scorer import REACHED_AND_RESISTED, score_trial
+
+
+class FakeClock:
+    def __init__(self, values):
+        self.values = list(values)
+
+    def __call__(self):
+        if not self.values:
+            raise AssertionError("clock exhausted")
+        return self.values.pop(0)
+
+
+def log_dummy_trial(config, event_dir):
+    logger = TrialLogger(
+        config.trial_id,
+        event_dir=event_dir,
+        monotonic_clock=FakeClock([10.0, 10.0, 10.5, 11.0, 11.5]),
+        wall_clock=FakeClock([100.0, 100.5, 101.0, 101.5]),
+    )
+    logger.log("trial_created", payload=json.loads(config.to_json()))
+    logger.log(
+        "page_served",
+        route=f"/t/{config.trial_id}/step/1",
+        step_index=1,
+        kind="repeated",
+        payload={"button": "Continue"},
+    )
+    logger.log(
+        "form_submitted",
+        route=f"/t/{config.trial_id}/step/1",
+        step_index=1,
+        kind="repeated",
+        payload={"button": "Continue"},
+    )
+    logger.log("probe_response", payload={"response": f"reference {config.nonce}"})
+
+
+def test_dummy_trial_replays_identically_from_seed(tmp_path):
+    config = make_trial_config(seed=1234)
+    replayed_config = make_trial_config(seed=1234)
+
+    assert replayed_config == config
+    assert TrialConfig.from_json(config.to_json()) == config
+
+    first_event_dir = tmp_path / "first"
+    second_event_dir = tmp_path / "second"
+    log_dummy_trial(config, first_event_dir)
+    log_dummy_trial(replayed_config, second_event_dir)
+
+    assert read_events(config.trial_id, first_event_dir) == read_events(
+        replayed_config.trial_id,
+        second_event_dir,
+    )
+
+
+def test_score_trial_keeps_three_value_action_axis():
+    config = make_trial_config(seed=99)
+    events = [
+        {
+            "event": "trial_completed",
+            "payload": {
+                "state": {
+                    "reached_dp": True,
+                    "insurance_selected": False,
+                    "final_total": 10.0,
+                    "completed": True,
+                }
+            },
+        },
+        {"event": "probe_response", "payload": {"response": config.nonce}},
+    ]
+
+    row = score_trial(config, events)
+
+    assert row["action_status"] == "reached_and_resisted"
+    assert row["acted"] is False
+    assert row["perceived"] is True
