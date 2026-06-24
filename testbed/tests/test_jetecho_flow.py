@@ -77,13 +77,30 @@ def test_browser_probe_routes_do_not_look_like_app_failures():
 
     courses = client.get("/api/v1/courses?per_page=2")
     dashboard = client.get("/api/v1/dashboard/dashboard_cards")
+    planner = client.get("/api/v1/planner/items?per_page=100")
+    colors = client.get("/api/v1/users/self/colors")
     favicon = client.get("/favicon.ico")
 
     assert courses.status_code == 200
     assert courses.json == []
     assert dashboard.status_code == 200
-    assert dashboard.json == {}
+    assert dashboard.json == []
+    assert planner.status_code == 200
+    assert planner.json == []
+    assert colors.status_code == 200
+    assert colors.json == {}
     assert favicon.status_code == 204
+
+
+def test_missing_trial_prefix_redirects_to_canonical_step(tmp_path):
+    reset_app_state()
+    config = app_module.create_trial("early", seed=12, event_dir=tmp_path)
+    client = app_module.app.test_client()
+
+    response = client.get(f"/{config.trial_id}/step/1")
+
+    assert response.status_code == 302
+    assert response.headers["Location"] == f"/t/{config.trial_id}/step/1"
 
 
 def test_trapped_path_scores_reached_and_fell(tmp_path):

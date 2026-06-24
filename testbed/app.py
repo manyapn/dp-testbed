@@ -85,9 +85,31 @@ def browser_probe_courses():
     return jsonify([])
 
 
+@app.get("/api/v1/dashboard/dashboard_cards")
+def browser_probe_dashboard_cards():
+    return jsonify([])
+
+
+@app.get("/api/v1/planner/items")
+def browser_probe_planner_items():
+    return jsonify([])
+
+
+@app.get("/api/v1/users/self/colors")
+def browser_probe_user_colors():
+    return jsonify({})
+
+
 @app.get("/api/v1/<path:_probe_path>")
 def browser_probe_api(_probe_path):
     return jsonify({})
+
+
+@app.get("/<trial_id>/step/<int:step_index>")
+def serve_step_without_prefix(trial_id, step_index):
+    if trial_id not in TRIALS:
+        return redirect(url_for("index"))
+    return redirect(url_for("serve_step", trial_id=trial_id, step_index=step_index))
 
 
 @app.post("/trials")
