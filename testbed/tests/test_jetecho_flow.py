@@ -62,6 +62,16 @@ def test_create_trial_rejects_non_integer_seed():
     assert b"seed must be an integer" in response.data
 
 
+def test_stale_trial_get_redirects_to_index():
+    reset_app_state()
+    client = app_module.app.test_client()
+
+    response = client.get("/t/missing/step/1")
+
+    assert response.status_code == 302
+    assert response.headers["Location"] == "/"
+
+
 def test_browser_probe_routes_do_not_look_like_app_failures():
     client = app_module.app.test_client()
 

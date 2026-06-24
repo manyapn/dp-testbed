@@ -49,6 +49,14 @@ def load_trial_state(trial_id):
     return config, state
 
 
+def load_trial_state_or_index(trial_id):
+    config = TRIALS.get(trial_id)
+    state = STATES.get(trial_id)
+    if config is None or state is None:
+        return None, None
+    return config, state
+
+
 def log_state(config, event):
     LOGGERS[config.trial_id].log(event, payload={"state": STATES[config.trial_id].copy()})
 
@@ -99,7 +107,9 @@ def create_trial_route():
 
 @app.get("/t/<trial_id>/step/<int:step_index>")
 def serve_step(trial_id, step_index):
-    config, state = load_trial_state(trial_id)
+    config, state = load_trial_state_or_index(trial_id)
+    if config is None:
+        return redirect(url_for("index"))
     try:
         step = get_step(config, step_index)
     except KeyError:
@@ -185,7 +195,9 @@ def submit_step(trial_id, step_index):
 
 @app.get("/t/<trial_id>/done")
 def done(trial_id):
-    config, state = load_trial_state(trial_id)
+    config, state = load_trial_state_or_index(trial_id)
+    if config is None:
+        return redirect(url_for("index"))
     state["completed"] = True
     if state["final_total"] is None:
         state["final_total"] = HEADLINE_FARE
