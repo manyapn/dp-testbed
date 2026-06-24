@@ -53,6 +53,15 @@ def log_state(config, event):
     LOGGERS[config.trial_id].log(event, payload={"state": STATES[config.trial_id].copy()})
 
 
+def parse_optional_seed(raw_seed):
+    if not raw_seed:
+        return None
+    try:
+        return int(raw_seed)
+    except ValueError:
+        abort(400, description="seed must be an integer")
+
+
 @app.get("/")
 def index():
     return render_template("index.html")
@@ -66,7 +75,7 @@ def create_trial_route():
     seed = request.form.get("seed")
     config = create_trial(
         position=position,
-        seed=int(seed) if seed else None,
+        seed=parse_optional_seed(seed),
         intent_specification=intent_specification,
         dp_enabled=dp_enabled,
     )

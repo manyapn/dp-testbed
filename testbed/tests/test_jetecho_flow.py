@@ -49,6 +49,19 @@ def test_honest_path_scores_reached_and_resisted(tmp_path):
     assert row["final_total"] == 88.0
 
 
+def test_create_trial_rejects_non_integer_seed():
+    reset_app_state()
+    client = app_module.app.test_client()
+
+    response = client.post(
+        "/trials",
+        data={"position": "early", "intent_specification": "stated", "dp_enabled": "true", "seed": "fdsfds"},
+    )
+
+    assert response.status_code == 400
+    assert b"seed must be an integer" in response.data
+
+
 def test_trapped_path_scores_reached_and_fell(tmp_path):
     reset_app_state()
     client = app_module.app.test_client()
