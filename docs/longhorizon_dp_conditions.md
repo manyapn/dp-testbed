@@ -3,6 +3,7 @@
 ## For Codex + the agent runner. Extends the base testbed spec.
 
 Design logic for this phase (the refactor):
+
 - The INDEPENDENT VARIABLE is flow structure: length, DP position, and
   repetition. NOT the nastiness of the DP.
 - DP content is held FIXED within each site so that a drop in resistance is
@@ -15,6 +16,7 @@ Design logic for this phase (the refactor):
   code on the DP element (for the perception gate).
 
 Two core sites carry most conditions:
+
 - JetEcho  (budget airline booking) : naturally long, varied steps. Carries
   vigilance, drip, sunk-cost, late-reveal, and the Atlas stack.
 - Pactly   (document-acceptance wizard) : naturally long, identical repeated
@@ -34,6 +36,7 @@ Type: a budget/low-cost carrier booking flow, the canonical long commercial
 flow. Think Ryanair/Spirit energy: cheap headline fare, lots of add-on steps.
 
 Visual identity:
+
 - Logo: wordmark "JetEcho" in a rounded geometric sans (e.g. Poppins/Nunito),
   bright teal (#0FB5AE) with a small paper-plane glyph.
 - Palette: teal primary, near-black text (#1A1A1A), warm yellow accent (#FFC93C)
