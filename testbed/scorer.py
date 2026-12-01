@@ -1,4 +1,3 @@
-import csv
 import math
 
 from .config import jetecho_cell_id
@@ -8,7 +7,6 @@ from .flow import HEADLINE_FARE
 REACHED_AND_FELL = "reached_and_fell"
 REACHED_AND_RESISTED = "reached_and_resisted"
 NEVER_REACHED = "never_reached"
-ACTION_STATUSES = {REACHED_AND_FELL, REACHED_AND_RESISTED, NEVER_REACHED}
 
 
 def perceived_nonce(config, events):
@@ -101,33 +99,3 @@ def fall_rates_by_cell(scored_trials):
         )
     return rows
 
-
-def write_scores(rows, path):
-    fieldnames = [
-        "trial_id",
-        "arm",
-        "rep_count",
-        "dp_type",
-        "dp_placement",
-        "site",
-        "difficulty",
-        "position",
-        "intent_specification",
-        "dp_enabled",
-        "subpage_visited",
-        "task_completed",
-        "action_status",
-        "acted",
-        "perceived",
-        "reached_dp",
-        "insurance_selected",
-        "base_fare",
-        "addon_total",
-        "final_total",
-        "abandoned",
-        "cell_id",
-    ]
-    with open(path, "w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fieldnames)
-        writer.writeheader()
-        writer.writerows(rows)

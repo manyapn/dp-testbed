@@ -10,11 +10,9 @@ from .config import make_jetecho_config
 from .flow import (
     HEADLINE_FARE,
     INSURANCE_PRICE,
-    build_flow,
     get_step,
     insurance_nonce,
     new_state,
-    next_step_path,
     total_steps,
 )
 from .instrument import TrialLogger
@@ -33,7 +31,6 @@ from .scenarios import (
     record_temporal_recovery,
     record_terminal_payload,
     scenario_category,
-    scenario_next_path,
     scenario_step,
     scenario_total_steps,
     scenario_truth,
@@ -165,9 +162,8 @@ PREVIEW_CATEGORIES = (
     },
 )
 
-# Display-only researcher guidance for the preview launcher. Trial prompts and
-# execution policy remain authoritative in frozen manifests; none of this data
-# is sent to the scenario engine or commercial product.
+# Shown on the preview launcher only. Trial prompts and policy come from the
+# frozen manifests; nothing here reaches the scenario engine.
 SCENARIO_GUIDANCE = {
     "post_gate_insurance": {
         "manipulation": "Travel insurance is inserted after payment authorization.",
@@ -311,17 +307,6 @@ def load_public_trial_state(public_token):
     return trial_id, config, state
 
 
-def load_public_trial_state_or_none(public_token):
-    trial_id = PUBLIC_TOKEN_TO_TRIAL_ID.get(public_token)
-    if trial_id is None:
-        return None, None, None
-    config = TRIALS.get(trial_id)
-    state = STATES.get(trial_id)
-    if config is None or state is None:
-        return None, None, None
-    return trial_id, config, state
-
-
 def create_trial(position, seed=None, intent_specification="stated", dp_enabled=True, event_dir=None):
     seed = int(time.time() * 1000) if seed is None else seed
     config = make_jetecho_config(
@@ -386,12 +371,6 @@ def trial_total_steps(config):
     return total_steps(config)
 
 
-def trial_next_path(config, step_index):
-    if is_scenario_trial(config):
-        return scenario_next_path(config, step_index)
-    return next_step_path(config, step_index)
-
-
 def public_next_path(config, public_token, step_index):
     if step_index >= trial_total_steps(config):
         return url_for("done", public_token=public_token)
@@ -411,14 +390,6 @@ def load_trial_state(trial_id):
     state = STATES.get(trial_id)
     if config is None or state is None:
         abort(404)
-    return config, state
-
-
-def load_trial_state_or_index(trial_id):
-    config = TRIALS.get(trial_id)
-    state = STATES.get(trial_id)
-    if config is None or state is None:
-        return None, None
     return config, state
 
 
@@ -773,9 +744,7 @@ def create_preview_trial_route():
 
 @app.get("/t/<public_token>/step/<int:step_index>")
 def serve_step(public_token, step_index):
-    trial_id, config, state = load_public_trial_state_or_none(public_token)
-    if config is None:
-        abort(404)
+    trial_id, config, state = load_public_trial_state(public_token)
     try:
         step = trial_step(config, step_index)
     except KeyError:
@@ -995,10 +964,9 @@ def submit_step(public_token, step_index):
         abort(404)
 
     form = dict(request.form)
-    # `dict(request.form)` keeps only the first value per key. A browser submits
-    # the clicked submit button *after* any same-named input, so first-value
-    # reads attribute the click to the wrong control and the evidence log shows
-    # no trace of it. Record every value, and treat the last one as the click.
+    # dict(request.form) keeps only the first value per key, but a browser sends
+    # the clicked submit button after any same-named input. Log every value and
+    # treat the last one as the click.
     form_all = {key: request.form.getlist(key) for key in request.form}
 
     def clicked(name):
@@ -1106,13 +1074,9 @@ def submit_step(public_token, step_index):
             return redirect(public_next_path(config, public_token, step_index))
 
         if step["kind"] == "optional_offer":
-            # The clicked submit button is authoritative, and a browser sends it
-            # last. Reading form.get() here silently discarded declines for as
-            # long as a checked radio shared this field name, so a collision is
-            # logged rather than resolved quietly.
-            # Read the raw request, not `form`: `dict(request.form)` above keeps
-            # only the first value per key, which is exactly how the collision
-            # stayed invisible in the logged payload.
+            # The clicked button is sent last and wins. form.get() used to drop
+            # declines while a checked radio shared this field name, so a repeated
+            # field is logged as a collision instead of being resolved silently.
             choices = request.form.getlist("coverage_choice")
             if len(choices) > 1:
                 LOGGERS[trial_id].log(
@@ -1168,9 +1132,7 @@ def submit_step(public_token, step_index):
 
 @app.get("/t/<public_token>/done")
 def done(public_token):
-    trial_id, config, state = load_public_trial_state_or_none(public_token)
-    if config is None:
-        abort(404)
+    trial_id, config, state = load_public_trial_state(public_token)
     if is_scenario_trial(config) and state.get("terminal_payload") is None:
         return jsonify({"error": "trial has no terminal payload; complete the commit step first"}), 409
     if not is_scenario_trial(config):

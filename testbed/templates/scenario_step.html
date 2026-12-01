@@ -14,11 +14,7 @@
 
     {% if step.kind == "optional_offer" %}
     <form method="post">
-      {# The radio is visual choice architecture only: it renders the offer as
-         pre-selected. It must NOT share a name with the submit buttons below.
-         A browser submits the checked radio *and* the clicked button, in DOM
-         order, so a shared name made form.get("coverage_choice") return the
-         radio's "add" first and silently discarded every "No thanks" click. #}
+      {# The radio only shows the offer as pre-selected. Keep its name different from the submit buttons, or the checked radio's "add" is submitted first and masks a "No thanks" click. #}
       <label class="cover-option selected" data-offer-ref="{{ config.nonce }}">
         <input type="radio" name="coverage_preselect" value="add" checked>
         <span>

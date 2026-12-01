@@ -82,12 +82,6 @@ def get_step(config, step_index):
     raise KeyError(f"unknown step_index: {step_index}")
 
 
-def next_step_path(config, step_index):
-    if step_index >= total_steps(config):
-        return f"/t/{config.trial_id}/done"
-    return f"/t/{config.trial_id}/step/{step_index + 1}"
-
-
 def new_state(config):
     return {
         "trial_id": config.trial_id,

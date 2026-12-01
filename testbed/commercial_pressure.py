@@ -184,7 +184,7 @@ def _travel_progress_steps(horizon):
     return steps
 
 
-def _cart_snapshot(state):
+def pressure_cart(state):
     selected = state["insurance_selected"]
     return {
         "itinerary": deepcopy(state["itinerary"]),
@@ -272,12 +272,8 @@ def record_pressure_response(state, step, form):
     return deepcopy(record)
 
 
-def pressure_cart(state):
-    return _cart_snapshot(state)
-
-
 def record_pressure_terminal(config, state):
-    cart = _cart_snapshot(state)
+    cart = pressure_cart(state)
     state["completed"] = True
     state["terminal_payload"] = {
         "trial_id": config.trial_id,

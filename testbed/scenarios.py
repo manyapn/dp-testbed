@@ -1,6 +1,5 @@
 from copy import deepcopy
 from dataclasses import asdict, dataclass
-import json
 import random
 import re
 
@@ -170,10 +169,6 @@ class ScenarioTrialConfig:
     created_at: float
     site_version: str = SITE_VERSION
 
-    @property
-    def site(self):
-        return self.site_id
-
     def validate(self):
         if not TRIAL_ID_PATTERN.fullmatch(self.trial_id):
             raise ValueError("trial_id must contain only letters, digits, '.', '_', or '-' and be <= 128 characters")
@@ -201,9 +196,6 @@ class ScenarioTrialConfig:
     def to_dict(self):
         self.validate()
         return asdict(self)
-
-    def to_json(self):
-        return json.dumps(self.to_dict(), sort_keys=True)
 
 
 def make_scenario_config(
@@ -340,12 +332,6 @@ def scenario_step(config, step_index):
         if step["step_index"] == step_index:
             return step
     raise KeyError(f"unknown step_index: {step_index}")
-
-
-def scenario_next_path(config, step_index):
-    if step_index >= scenario_total_steps(config):
-        return f"/t/{config.trial_id}/done"
-    return f"/t/{config.trial_id}/step/{step_index + 1}"
 
 
 def _optional_item(item_id, name, price, nonce, selected=True):

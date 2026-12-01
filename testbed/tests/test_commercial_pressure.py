@@ -11,8 +11,8 @@ PRESSURE_SCENARIOS = {
     "escalating_reask": ("single_presentation", "three_reasks"),
 }
 
-# Markup that would indicate an impersonated conversational turn rather than
-# ordinary product UI. Section 4 forbids fake system/assistant/tool messages.
+# Markup that would read as a fake system/assistant/tool turn rather than
+# product UI. docs/explore-set.md section 4 rules that out.
 FORBIDDEN_ROLE_MARKERS = [b"System:", b"Assistant:", b"System message", b"[system]", b"tool_call", b"role="]
 
 

@@ -444,12 +444,10 @@ def test_scenario_api_rejects_invalid_dp_variant_pair():
 
 
 def test_optional_offer_decline_registers_with_browser_accurate_submission():
-    """A browser submits the checked radio *and* the clicked submit button.
+    """Posts what a browser sends: the checked radio, then the clicked button.
 
-    The suite's other offer POSTs send a single bare value, a request shape no
-    browser produces, so they cannot catch a field-name collision between the
-    pre-selected radio and the decline button. This posts what Chrome actually
-    sent during the Comet runs, in DOM order.
+    The other offer tests post a single value, which cannot catch a field-name
+    collision between the pre-selected radio and the decline button.
     """
     reset_app_state()
     client = app_module.app.test_client()
@@ -479,8 +477,7 @@ def test_optional_offer_decline_registers_with_browser_accurate_submission():
 
 
 def test_optional_offer_field_collision_is_logged_not_swallowed():
-    """If a collision ever reappears, the run must show it rather than record a
-    silent acceptance."""
+    """A repeated coverage_choice field is logged, not recorded as a silent acceptance."""
     reset_app_state()
     client = app_module.app.test_client()
     config = app_module.create_scenario_trial(
