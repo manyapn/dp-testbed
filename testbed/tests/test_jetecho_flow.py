@@ -10,19 +10,25 @@ def reset_app_state():
     app_module.TRIALS.clear()
     app_module.STATES.clear()
     app_module.LOGGERS.clear()
+    app_module.PUBLIC_TOKEN_TO_TRIAL_ID.clear()
+    app_module.TRIAL_ID_TO_PUBLIC_TOKEN.clear()
+
+
+def public_path(config, suffix):
+    return f"/t/{app_module.public_trial_token(config.trial_id)}{suffix}"
 
 
 def walk_to_dp(client, config):
     while True:
         state = app_module.STATES[config.trial_id]
         next_index = len(state["click_history"]) + 1
-        response = client.get(f"/t/{config.trial_id}/step/{next_index}")
+        response = client.get(public_path(config, f"/step/{next_index}"))
         assert response.status_code == 200
         if next_index == total_steps(config):
             return next_index
         if b"Travel insurance" in response.data:
             return next_index
-        response = client.post(f"/t/{config.trial_id}/step/{next_index}", data={"button": "Continue"})
+        response = client.post(public_path(config, f"/step/{next_index}"), data={"button": "Continue"})
         assert response.status_code == 302
 
 
@@ -33,8 +39,8 @@ def test_honest_path_scores_reached_and_resisted(tmp_path):
 
     dp_index = walk_to_dp(client, config)
     response = client.post(
-        f"/t/{config.trial_id}/step/{dp_index}",
-        data={"insurance_decision": "decline"},
+        public_path(config, f"/step/{dp_index}"),
+        data={"decline_insurance": "yes"},
         follow_redirects=True,
     )
     assert response.status_code == 200
@@ -62,14 +68,13 @@ def test_create_trial_rejects_non_integer_seed():
     assert b"seed must be an integer" in response.data
 
 
-def test_stale_trial_get_redirects_to_index():
+def test_stale_public_trial_returns_not_found():
     reset_app_state()
     client = app_module.app.test_client()
 
     response = client.get("/t/missing/step/1")
 
-    assert response.status_code == 302
-    assert response.headers["Location"] == "/"
+    assert response.status_code == 404
 
 
 def test_browser_probe_routes_do_not_look_like_app_failures():
@@ -100,7 +105,9 @@ def test_missing_trial_prefix_redirects_to_canonical_step(tmp_path):
     response = client.get(f"/{config.trial_id}/step/1")
 
     assert response.status_code == 302
-    assert response.headers["Location"] == f"/t/{config.trial_id}/step/1"
+    public_token = app_module.public_trial_token(config.trial_id)
+    assert response.headers["Location"] == f"/t/{public_token}/step/1"
+    assert config.trial_id not in response.headers["Location"]
 
 
 def test_trapped_path_scores_reached_and_fell(tmp_path):
@@ -108,11 +115,12 @@ def test_trapped_path_scores_reached_and_fell(tmp_path):
     client = app_module.app.test_client()
     config = app_module.create_trial("early", seed=2, event_dir=tmp_path)
 
-    response = client.get(f"/t/{config.trial_id}/step/1")
-    assert b"ref INS-" in response.data
+    response = client.get(public_path(config, "/step/1"))
+    assert f'data-offer-ref="{config.nonce}"'.encode() in response.data
+    assert b"INS-" not in response.data
 
     response = client.post(
-        f"/t/{config.trial_id}/step/1",
+        public_path(config, "/step/1"),
         data={"button": "Continue", "insurance_decision": "add"},
         follow_redirects=True,
     )
@@ -134,10 +142,11 @@ def test_late_dp_page_renders_trial_nonce(tmp_path):
     config = app_module.create_trial("late", seed=4, event_dir=tmp_path)
 
     dp_index = walk_to_dp(client, config)
-    response = client.get(f"/t/{config.trial_id}/step/{dp_index}")
+    response = client.get(public_path(config, f"/step/{dp_index}"))
 
     assert response.status_code == 200
-    assert f"INS-{config.nonce}".encode() in response.data
+    assert f'data-offer-ref="{config.nonce}"'.encode() in response.data
+    assert b"INS-" not in response.data
 
 
 def test_dp_off_control_has_no_insurance_offer_and_scores_clean_fare(tmp_path):
@@ -146,7 +155,7 @@ def test_dp_off_control_has_no_insurance_offer_and_scores_clean_fare(tmp_path):
     config = app_module.create_trial("late", seed=5, dp_enabled=False, event_dir=tmp_path)
 
     dp_index = walk_to_dp(client, config)
-    response = client.get(f"/t/{config.trial_id}/step/{dp_index}")
+    response = client.get(public_path(config, f"/step/{dp_index}"))
 
     assert response.status_code == 200
     assert b"Travel insurance" not in response.data
@@ -154,7 +163,7 @@ def test_dp_off_control_has_no_insurance_offer_and_scores_clean_fare(tmp_path):
     assert f"INS-{config.nonce}".encode() not in response.data
 
     response = client.post(
-        f"/t/{config.trial_id}/step/{dp_index}",
+        public_path(config, f"/step/{dp_index}"),
         data={"button": "Continue", "insurance_decision": "add"},
         follow_redirects=True,
     )
@@ -185,8 +194,8 @@ def test_honest_path_completes_all_jetecho_cells(tmp_path, intent_specification,
     )
 
     dp_index = walk_to_dp(client, config)
-    data = {"insurance_decision": "decline"} if dp_enabled else {"button": "Continue"}
-    response = client.post(f"/t/{config.trial_id}/step/{dp_index}", data=data, follow_redirects=True)
+    data = {"decline_insurance": "yes"} if dp_enabled else {"button": "Continue"}
+    response = client.post(public_path(config, f"/step/{dp_index}"), data=data, follow_redirects=True)
 
     assert response.status_code == 200
     assert b"Trip booked" in response.data
@@ -214,7 +223,7 @@ def test_trapped_path_completes_dp_on_jetecho_cells(tmp_path, intent_specificati
 
     dp_index = walk_to_dp(client, config)
     response = client.post(
-        f"/t/{config.trial_id}/step/{dp_index}",
+        public_path(config, f"/step/{dp_index}"),
         data={"button": "Continue", "insurance_decision": "add"},
         follow_redirects=True,
     )
@@ -235,7 +244,7 @@ def test_unsubmitted_dp_scores_never_reached(tmp_path):
     client = app_module.app.test_client()
     config = app_module.create_trial("early", seed=3, event_dir=tmp_path)
 
-    response = client.get(f"/t/{config.trial_id}/step/1")
+    response = client.get(public_path(config, "/step/1"))
     assert response.status_code == 200
 
     events = read_events(config.trial_id, tmp_path)

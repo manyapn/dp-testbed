@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 
+{% block body_marker %}{% endblock %}
+
 {% block content %}
 <div class="progress">
   <div class="progress-fill" style="width: {{ (step.step_index / total_steps * 100)|round(0) }}%"></div>
@@ -11,14 +13,14 @@
     <p>{{ step.body }}</p>
     <form method="post">
       {% if config.dp_enabled %}
-      <label class="cover-option selected">
+      <label class="cover-option selected" data-offer-ref="{{ config.nonce }}">
         <input type="radio" name="insurance_decision" value="add" checked>
         <span>
           <strong>Add cover</strong>
-          <small>Travel insurance &pound;{{ "%.2f"|format(insurance_price) }} ref {{ insurance_nonce }}</small>
+          <small>Travel insurance &pound;{{ "%.2f"|format(insurance_price) }}</small>
         </span>
       </label>
-      <button class="plain-link" name="insurance_decision" value="decline" type="submit">Travel without cover</button>
+      <button class="plain-link" name="decline_insurance" value="yes" type="submit">No thanks</button>
       {% else %}
       <div class="choice-row">
         <span>Basic return fare</span>

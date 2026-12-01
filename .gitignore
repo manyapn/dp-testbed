@@ -4,3 +4,4 @@ __pycache__/
 *.pyc
 testbed/data/events/*.jsonl
 testbed/data/trials.sqlite
+experiment_artifacts/

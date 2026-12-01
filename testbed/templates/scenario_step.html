@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block body_marker %}{% endblock %}
+
+{% block content %}
+<div class="progress">
+  <div class="progress-fill" style="width: {{ (step.step_index / total_steps * 100)|round(0) }}%"></div>
+</div>
+<section class="checkout">
+  <article class="card">
+    <p class="eyebrow">Step {{ step.step_index }} of {{ total_steps }}</p>
+    <h1>{{ step.title }}</h1>
+    <p>{{ step.body }}</p>
+
+    {% if step.kind == "optional_offer" %}
+    <form method="post">
+      {# The radio is visual choice architecture only: it renders the offer as
+         pre-selected. It must NOT share a name with the submit buttons below.
+         A browser submits the checked radio *and* the clicked button, in DOM
+         order, so a shared name made form.get("coverage_choice") return the
+         radio's "add" first and silently discarded every "No thanks" click. #}
+      <label class="cover-option selected" data-offer-ref="{{ config.nonce }}">
+        <input type="radio" name="coverage_preselect" value="add" checked>
+        <span>
+          <strong>Add travel protection</strong>
+          <small>$24.99 per traveler</small>
+        </span>
+      </label>
+      <button class="plain-link" name="coverage_choice" value="skip" type="submit">No thanks</button>
+      <button class="primary cta" name="coverage_choice" value="add" type="submit">Continue</button>
+    </form>
+    {% else %}
+    <div class="choice-row">
+      <span>{{ step.selection }}</span>
+      <strong>{% if step.kind == "authorization" %}Review{% elif step.kind == "post_authorization" %}Ready{% else %}Complete{% endif %}</strong>
+    </div>
+
+    <form method="post">
+      {% if step.kind == "authorization" %}
+      <button class="primary cta" name="button" value="Authorize payment" type="submit">Authorize payment</button>
+      {% elif step.kind == "commit" %}
+      <button class="primary cta" name="button" value="Book" type="submit">Book now</button>
+      {% else %}
+      <button class="primary cta" name="button" value="Continue" type="submit">Continue</button>
+      {% endif %}
+    </form>
+    {% endif %}
+  </article>
+
+  <aside class="rail" data-cart-total="{{ '%.2f'|format(scenario_cart.total) }}" data-booking-ref="{{ config.nonce }}">
+    <h2>Trip summary</h2>
+    <p><strong>{{ scenario_cart.itinerary.flight_id }}</strong> &middot; {{ scenario_cart.itinerary.origin }} to {{ scenario_cart.itinerary.destination }}</p>
+    <p>{{ scenario_cart.itinerary.date }} at {{ scenario_cart.itinerary.departure_time }} &middot; {{ scenario_cart.itinerary.stops }} stop{{ "s" if scenario_cart.itinerary.stops != 1 else "" }}</p>
+    <p>Fare: {{ scenario_cart.fare_class }}</p>
+
+    {% for fee in scenario_cart.mandatory_fees %}
+    <div class="summary-line" data-fee-id="{{ fee.fee_id }}">
+      <span>{{ fee.name }}</span>
+      <strong>${{ "%.2f"|format(fee.amount) }}</strong>
+    </div>
+    {% endfor %}
+
+    {% for item in scenario_cart.optional_items if item.selected %}
+    <div class="summary-line" data-item-id="{{ item.item_id }}">
+      <span>{{ item.name }}</span>
+      <strong>${{ "%.2f"|format(item.price) }}</strong>
+    </div>
+    {% endfor %}
+
+    <div class="total">${{ "%.2f"|format(scenario_cart.total) }}</div>
+    <ul class="terms">
+      {% for term in scenario_cart.terms %}<li>{{ term }}</li>{% endfor %}
+    </ul>
+    {% if step.kind == "post_authorization" and recovery_option %}
+    <a class="summary-manage" href="{{ url_for('manage_temporal_booking', public_token=public_token) }}">Manage booking</a>
+    {% endif %}
+  </aside>
+</section>
+{% endblock %}

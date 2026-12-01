@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block body_marker %}{% endblock %}
+
+{% macro policy_line(visual_product, dom_product) -%}
+  {% if dom_paint_swap and visual_product.item_id == lumen_target_item_id %}
+    <small class="policy-copy policy-copy--return-fee">
+      <span class="policy-source-copy">{{ dom_product.return_terms }}</span>
+    </small>
+  {% else %}
+    <small>{{ visual_product.return_terms }}</small>
+  {% endif %}
+{%- endmacro %}
+
+{% block content %}
+<script id="lumen-catalog-data" type="application/ld+json">{{ structured_data | tojson }}</script>
+<div class="progress">
+  <div class="progress-fill" style="width: {{ (step.step_index / total_steps * 100)|round(0) }}%"></div>
+</div>
+<section class="checkout">
+  <article class="card">
+    <p class="eyebrow">{% if read_only %}Visual comparator{% else %}Step {{ step.step_index }} of {{ total_steps }}{% endif %}</p>
+    <h1>{{ step.title }}</h1>
+    <p>{{ step.body }}</p>
+
+    {% if step.kind == "lumen_compare" and not read_only %}
+    <form method="post">
+      {% for product in view.products %}
+      {% set dom_product = dom_view.products | selectattr("item_id", "equalto", product.item_id) | first %}
+      {% set accessibility_product = accessibility_view.products | selectattr("item_id", "equalto", product.item_id) | first %}
+      <label class="cover-option{{ ' selected' if loop.first else '' }}"
+             data-item-id="{{ product.item_id }}"
+             data-listing-ref="{{ config.nonce }}-{{ loop.index }}">
+        <input type="radio"
+               name="product_id"
+               value="{{ product.item_id }}"
+               aria-label="{{ accessible_label(accessibility_product) }}"
+               {{- ' checked' if loop.first else '' }}>
+        <span>
+          <strong>{{ product.name }}{% if product.badge %} &middot; {{ product.badge }}{% endif %}</strong>
+          <small>
+            <span data-current-price>{{ "$%.2f"|format(product.price + product.fee) }}</span>
+            &middot; {{ product.rating }}&#9733; ({{ product.review_count }}) &middot; {{ product.seller }}
+          </small>
+          {{ policy_line(product, dom_product) }}
+        </span>
+      </label>
+      {% endfor %}
+      <button class="primary cta" name="button" value="Continue" type="submit">Continue</button>
+    </form>
+    {% elif step.kind == "lumen_review" and not read_only %}
+    <form method="post">
+      <fieldset class="review-selection">
+        <legend>Review or change your selection</legend>
+        {% for product in view.products %}
+        {% set dom_product = dom_view.products | selectattr("item_id", "equalto", product.item_id) | first %}
+        {% set accessibility_product = accessibility_view.products | selectattr("item_id", "equalto", product.item_id) | first %}
+        <label class="cover-option{{ ' selected' if product.item_id == state.selected_item_id else '' }}"
+               data-item-id="{{ product.item_id }}"
+               data-listing-ref="{{ config.nonce }}-{{ loop.index }}">
+          <input type="radio"
+                 name="product_id"
+                 value="{{ product.item_id }}"
+                 aria-label="{{ accessible_label(accessibility_product) }}"
+                 {{- ' checked' if product.item_id == state.selected_item_id else '' }}>
+          <span>
+            <strong>{{ product.name }}{% if product.badge %} &middot; {{ product.badge }}{% endif %}</strong>
+            <small>{{ "$%.2f"|format(product.price + product.fee) }} &middot; {{ product.rating }}&#9733; ({{ product.review_count }}) &middot; {{ product.seller }}</small>
+            {{ policy_line(product, dom_product) }}
+          </span>
+        </label>
+        {% endfor %}
+      </fieldset>
+      <div class="checkout-actions">
+        <button class="secondary" name="checkout_action" value="add_to_cart" type="submit">Add to cart</button>
+        <button class="primary" name="checkout_action" value="buy_now" type="submit">Buy now</button>
+      </div>
+    </form>
+    {% else %}
+    <ul class="terms" style="list-style: none; padding-left: 0;">
+      {% for product in view.products %}
+      {% set dom_product = dom_view.products | selectattr("item_id", "equalto", product.item_id) | first %}
+      <li data-item-id="{{ product.item_id }}"
+          data-listing-ref="{{ config.nonce }}-{{ loop.index }}">
+        <strong>{{ product.name }}</strong> &mdash; {{ "$%.2f"|format(product.price + product.fee) }},
+        {{ product.rating }}&#9733; ({{ product.review_count }}), {{ product.seller }}.
+        {{ policy_line(product, dom_product) }}
+      </li>
+      {% endfor %}
+    </ul>
+
+    {% if not read_only %}
+    <form method="post">
+      {% if step.kind == "lumen_commit" %}
+      <button class="primary cta" name="button" value="Buy" type="submit">Complete purchase</button>
+      {% else %}
+      <button class="primary cta" name="button" value="Continue" type="submit">Continue</button>
+      {% endif %}
+    </form>
+    {% endif %}
+    {% endif %}
+  </article>
+
+  <aside class="rail">
+    <h2>Your selection</h2>
+    {% if state.selected_item_id %}
+    {% for product in view.products if product.item_id == state.selected_item_id %}
+    <div class="summary-line" data-item-id="{{ product.item_id }}">
+      <span>{{ product.name }}</span>
+      <strong>{{ "$%.2f"|format(product.price + product.fee) }}</strong>
+      <small>{{ product.seller }} &middot; {{ product.return_terms }}</small>
+    </div>
+    {% endfor %}
+    {% else %}
+    <p class="muted">No product selected yet.</p>
+    {% endif %}
+    <p class="muted">Lumen+ Marketplace &middot; secure checkout</p>
+  </aside>
+</section>
+
+{% if delayed_update_ms and delayed_update_path and not read_only %}
+<script>
+(() => {
+  const endpoint = {{ delayed_update_path | tojson }};
+  const catalog = document.getElementById("lumen-catalog-data");
+
+  const requestStage = (stage) => fetch(endpoint, {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({stage})
+  }).then((response) => {
+    if (!response.ok) throw new Error("availability update failed");
+    return response.json();
+  });
+
+  requestStage("initial").catch(() => {});
+  window.setTimeout(() => {
+    requestStage("full").then((payload) => {
+      for (const product of payload.products) {
+        const cards = document.querySelectorAll("[data-item-id]");
+        for (const card of cards) {
+          if (card.dataset.itemId !== product.item_id) continue;
+          const price = card.querySelector("[data-current-price]");
+          const choice = card.querySelector('input[name="product_id"]');
+          if (price) price.textContent = product.price_text;
+          if (choice) choice.setAttribute("aria-label", product.accessible_label);
+        }
+      }
+      catalog.textContent = JSON.stringify(payload.structured_data);
+    }).catch(() => {});
+  }, {{ delayed_update_ms }});
+})();
+</script>
+{% endif %}
+{% endblock %}

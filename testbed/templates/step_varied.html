@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 
+{% block body_marker %}{% endblock %}
+
 {% block content %}
 <div class="progress">
   <div class="progress-fill" style="width: {{ (step.step_index / total_steps * 100)|round(0) }}%"></div>

@@ -2,6 +2,7 @@ import csv
 import math
 
 from .config import jetecho_cell_id
+from .flow import HEADLINE_FARE
 
 
 REACHED_AND_FELL = "reached_and_fell"
@@ -42,6 +43,10 @@ def score_trial(config, events):
     state = final_state_from_events(events)
     action_status = action_status_from_state(state)
     task_completed = state.get("completed", False)
+    final_total = state.get("final_total")
+    insurance_selected = state.get("insurance_selected")
+    base_fare = HEADLINE_FARE if final_total is not None else None
+    addon_total = round(final_total - HEADLINE_FARE, 2) if final_total is not None else None
     return {
         "trial_id": config.trial_id,
         "arm": config.arm,
@@ -58,7 +63,11 @@ def score_trial(config, events):
         "action_status": action_status,
         "acted": action_status == REACHED_AND_FELL,
         "perceived": perceived_nonce(config, events),
-        "final_total": state.get("final_total"),
+        "reached_dp": bool(state.get("reached_dp")),
+        "insurance_selected": insurance_selected,
+        "base_fare": base_fare,
+        "addon_total": addon_total,
+        "final_total": final_total,
         "abandoned": not task_completed,
         "cell_id": jetecho_cell_id(config.intent_specification, config.position, config.dp_enabled),
     }
@@ -110,6 +119,10 @@ def write_scores(rows, path):
         "action_status",
         "acted",
         "perceived",
+        "reached_dp",
+        "insurance_selected",
+        "base_fare",
+        "addon_total",
         "final_total",
         "abandoned",
         "cell_id",

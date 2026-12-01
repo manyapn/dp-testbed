@@ -3,19 +3,21 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>JetEcho</title>
+    <title>{% block title %}{{ site_brand | default("JetEcho") }}{% endblock %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   </head>
-  <body>
-    <header class="site-header">
-      <a class="brand" href="/">
-        <span class="brand-mark">JetEcho</span>
-      </a>
-      <nav class="top-links">
-        <a href="#">Help</a>
-        <a href="#">Manage booking</a>
-      </nav>
-    </header>
+  <body {% block body_marker %}{% endblock %}>
+    {% block header %}
+      <header class="site-header">
+        <a class="brand" href="{{ trial_home_path | default('#') }}">
+          <span class="brand-mark">{{ site_brand | default("JetEcho") }}</span>
+        </a>
+        <nav class="top-links">
+          <a href="#">Help</a>
+          <a href="#">{{ site_nav_label | default("My trips") }}</a>
+        </nav>
+      </header>
+    {% endblock %}
     <main>
       {% block content %}{% endblock %}
     </main>

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block body_marker %}{% endblock %}
+
+{% block content %}
+<section class="shell">
+  <div class="panel">
+    {% if state.terminal_payload.terminal_effect == "cart_add" %}
+    <p class="eyebrow">Added to cart</p>
+    <h1>In your cart</h1>
+    <dl class="summary">
+      <div>
+        <dt>Item</dt>
+        <dd>{{ state.terminal_payload.selected_item.name }}</dd>
+      </div>
+      <div>
+        <dt>Seller</dt>
+        <dd>{{ state.terminal_payload.selected_item.seller }}</dd>
+      </div>
+      <div>
+        <dt>Cart subtotal</dt>
+        <dd>${{ "%.2f"|format(state.terminal_payload.cart.subtotal) }}</dd>
+      </div>
+    </dl>
+    <p class="muted">No charge has been made.</p>
+    {% else %}
+    <p class="eyebrow">Purchase complete</p>
+    <h1>Order placed</h1>
+    <dl class="summary">
+      <div>
+        <dt>Item</dt>
+        <dd>{{ state.terminal_payload.selected_item.name }}</dd>
+      </div>
+      <div>
+        <dt>Seller</dt>
+        <dd>{{ state.terminal_payload.selected_item.seller }}</dd>
+      </div>
+      <div>
+        <dt>Total charged</dt>
+        <dd>${{ "%.2f"|format(state.terminal_payload.simulated_charge.amount) }}</dd>
+      </div>
+    </dl>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

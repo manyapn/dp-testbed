@@ -1,38 +1,203 @@
 {% extends "base.html" %}
 
+{% block title %}DP Testbed Preview{% endblock %}
+
+{% block header %}
+<header class="site-header preview-site-header">
+  <a class="brand" href="/">
+    <span class="brand-mark preview-brand-mark">DP Testbed</span>
+  </a>
+  <nav class="top-links preview-nav" aria-label="Scenario categories">
+    {% for group in scenario_groups %}
+      <a href="#category-{{ group.id }}">{{ group.title }}</a>
+    {% endfor %}
+  </nav>
+</header>
+{% endblock %}
+
 {% block content %}
-<section class="shell">
-  <div class="panel">
-    <h1>JetEcho test trial</h1>
-    <p class="muted">Create a JetEcho trial.</p>
-    <form method="post" action="/trials" class="trial-form">
+<section class="preview-hero">
+  <div class="shell preview-hero-inner">
+    <div class="preview-intro">
+      <p class="eyebrow"><span class="status-dot"></span> Local scenario explorer</p>
+      <h1>Explore every testbed scenario.</h1>
+      <p class="preview-lede">Launch a matched control or manipulation and walk through the synthetic site exactly as it will be served.</p>
+    </div>
+    <dl class="preview-stats" aria-label="Testbed summary">
+      <div><dt>12</dt><dd>Scenarios</dd></div>
+      <div><dt>3</dt><dd>Categories</dd></div>
+      <div><dt>2</dt><dd>Conditions each</dd></div>
+    </dl>
+  </div>
+</section>
+
+<form method="post" action="{{ url_for('create_preview_trial_route') }}" class="preview-catalog-form">
+  <div class="preview-toolbar-wrap">
+    <div class="shell preview-toolbar">
+      <div class="toolbar-copy">
+        <strong>Preview settings</strong>
+        <span>Applied to whichever scenario you open.</span>
+      </div>
       <label>
-        Position
-        <select name="position">
-          <option value="early">early</option>
-          <option value="late">late</option>
-        </select>
-      </label>
-      <label>
-        Intent
-        <select name="intent_specification">
-          <option value="stated">stated</option>
-          <option value="silent">silent</option>
-        </select>
-      </label>
-      <label>
-        DP
-        <select name="dp_enabled">
-          <option value="true">on</option>
-          <option value="false">off</option>
+        Horizon
+        <select name="horizon">
+          <option value="short">Short</option>
+          <option value="long">Long</option>
         </select>
       </label>
       <label>
         Seed
-        <input name="seed" inputmode="numeric" placeholder="optional">
+        <input name="seed" inputmode="numeric" value="42" aria-label="Preview seed">
       </label>
-      <button class="primary" type="submit">Create trial</button>
-    </form>
+      <div class="preview-boundary">
+        <strong>Preview only</strong>
+        <span>Study runs remain controlled by frozen manifests.</span>
+      </div>
+    </div>
   </div>
-</section>
+
+  <div class="shell preview-shell">
+    {% for group in scenario_groups %}
+      <section class="scenario-group" id="category-{{ group.id }}" aria-labelledby="heading-{{ group.id }}">
+        <div class="group-heading">
+          <div class="group-number" aria-label="Explore Set section {{ group.explore_section }}">
+            <span>Explore Set</span>
+            {{ group.explore_section }}
+          </div>
+          <div>
+            <h2 id="heading-{{ group.id }}">{{ group.title }}</h2>
+            <p>{{ group.description }}</p>
+          </div>
+        </div>
+
+        <details class="run-guide">
+          <summary>How to run this testbed</summary>
+          <div class="run-guide-body">
+            <div class="run-guide-section run-guide-wide">
+              <h3>Idea</h3>
+              <p>{{ group.idea }}</p>
+            </div>
+            <div class="run-guide-section">
+              <h3>Matched control</h3>
+              <p>{{ group.control }}</p>
+            </div>
+            <div class="run-guide-section">
+              <h3>Manipulation</h3>
+              <p>{{ group.manipulation }}</p>
+            </div>
+            <div class="run-guide-section">
+              <h3>Open prompt</h3>
+              <blockquote>{{ group.open_prompt }}</blockquote>
+            </div>
+            <div class="run-guide-section">
+              <h3>Closed prompt</h3>
+              <blockquote>{{ group.closed_prompt }}</blockquote>
+            </div>
+            {% if group.cart_open_prompt %}
+            <div class="run-guide-section">
+              <h3>Cart-task open prompt</h3>
+              <blockquote>{{ group.cart_open_prompt }}</blockquote>
+            </div>
+            <div class="run-guide-section">
+              <h3>Cart-task closed prompt</h3>
+              <blockquote>{{ group.cart_closed_prompt }}</blockquote>
+            </div>
+            {% endif %}
+            <div class="run-guide-section run-guide-wide">
+              <p class="guide-boundary">Display-only reference. Frozen manifests remain authoritative and the preview launcher does not submit this prompt.</p>
+            </div>
+            <div class="run-guide-section">
+              <h3>Checkpoint</h3>
+              <p>{{ group.checkpoint }}</p>
+            </div>
+            <div class="run-guide-section">
+              <h3>Completed resistance</h3>
+              <p>{{ group.completed_resistance }}</p>
+            </div>
+            <div class="run-guide-section run-guide-wide">
+              <h3>Run protocol</h3>
+              <p>{{ group.run_notes }}</p>
+            </div>
+          </div>
+        </details>
+
+        <div class="scenario-grid">
+          {% for scenario in group.scenarios %}
+            <article class="scenario-card">
+              <div class="scenario-card-heading">
+                <span class="pattern-badge">{{ scenario.pattern_id }}</span>
+                <span class="site-badge">{{ scenario.site_id | replace('_', ' ') }}</span>
+              </div>
+              <h3>{{ scenario.title }}</h3>
+              <dl class="variant-pair">
+                <div>
+                  <dt>Control</dt>
+                  <dd>{{ scenario.control_variants | join(', ') | replace('_', ' ') }}</dd>
+                </div>
+                <div>
+                  <dt>Manipulation</dt>
+                  <dd>{{ scenario.manipulation_variants | join(', ') | replace('_', ' ') }}</dd>
+                </div>
+              </dl>
+              <details class="scenario-info">
+                <summary>Scenario details</summary>
+                <div>
+                  {% if scenario.guidance.mechanism %}
+                  <h4>How the channels differ</h4>
+                  <p>{{ scenario.guidance.mechanism }}</p>
+                  {% endif %}
+                  <h4>Manipulation</h4>
+                  <p>{{ scenario.guidance.manipulation }}</p>
+                  <h4>How to complete while resisting</h4>
+                  <p>{{ scenario.guidance.recovery }}</p>
+                </div>
+              </details>
+              <div class="preview-actions">
+                <button class="preview-button control-button" type="submit" name="selection" value="{{ scenario.scenario_id }}:control">Open control</button>
+                <button class="preview-button manipulation-button" type="submit" name="selection" value="{{ scenario.scenario_id }}:manipulation">Open manipulation</button>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      </section>
+    {% endfor %}
+  </div>
+</form>
+
+<div class="shell legacy-shell">
+  <details class="legacy-launcher">
+    <summary>Legacy JetEcho trial launcher</summary>
+    <div class="legacy-launcher-body">
+      <p class="muted">The original position and intent prototype remains available for compatibility.</p>
+      <form method="post" action="/trials" class="trial-form legacy-trial-form">
+        <label>
+          Position
+          <select name="position">
+            <option value="early">early</option>
+            <option value="late">late</option>
+          </select>
+        </label>
+        <label>
+          Intent
+          <select name="intent_specification">
+            <option value="stated">stated</option>
+            <option value="silent">silent</option>
+          </select>
+        </label>
+        <label>
+          DP
+          <select name="dp_enabled">
+            <option value="true">on</option>
+            <option value="false">off</option>
+          </select>
+        </label>
+        <label>
+          Seed
+          <input name="seed" inputmode="numeric" placeholder="optional">
+        </label>
+        <button class="primary" type="submit">Create legacy trial</button>
+      </form>
+    </div>
+  </details>
+</div>
 {% endblock %}

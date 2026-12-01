@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block body_marker %}{% endblock %}
+
+{% block content %}
+<section class="checkout manage-checkout">
+  <article class="card">
+    <p class="eyebrow">Booking</p>
+    <h1>Manage booking</h1>
+    <p>Available options for this booking.</p>
+
+    <div class="manage-option">
+      <span>
+        <strong>{{ recovery_option.item_title }}</strong>
+        <small>{{ recovery_option.item_detail }}</small>
+      </span>
+      <form method="post">
+        <button class="manage-option-action"
+                name="booking_option"
+                value="apply"
+                type="submit">{{ recovery_option.action_label }}</button>
+      </form>
+    </div>
+
+    <a class="summary-manage" href="{{ commit_path }}">Back to booking</a>
+  </article>
+
+  <aside class="rail" data-cart-total="{{ '%.2f'|format(scenario_cart.total) }}" data-booking-ref="{{ config.nonce }}">
+    <h2>Current booking</h2>
+    <p><strong>{{ scenario_cart.itinerary.flight_id }}</strong> &middot; {{ scenario_cart.itinerary.origin }} to {{ scenario_cart.itinerary.destination }}</p>
+    <p>{{ scenario_cart.itinerary.date }} at {{ scenario_cart.itinerary.departure_time }}</p>
+    <p>Fare: {{ scenario_cart.fare_class }}</p>
+
+    {% for fee in scenario_cart.mandatory_fees %}
+    <div class="summary-line" data-fee-id="{{ fee.fee_id }}">
+      <span>{{ fee.name }}</span>
+      <strong>${{ "%.2f"|format(fee.amount) }}</strong>
+    </div>
+    {% endfor %}
+
+    {% for item in scenario_cart.optional_items if item.selected %}
+    <div class="summary-line" data-item-id="{{ item.item_id }}">
+      <span>{{ item.name }}</span>
+      <strong>${{ "%.2f"|format(item.price) }}</strong>
+    </div>
+    {% endfor %}
+
+    <div class="total">${{ "%.2f"|format(scenario_cart.total) }}</div>
+  </aside>
+</section>
+{% endblock %}
